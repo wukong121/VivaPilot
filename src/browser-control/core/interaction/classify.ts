@@ -118,14 +118,17 @@ export interface Classification {
   reason: string;
 }
 
-function byName(name: string, money: string, url?: string): Classification | null {
-  if (PAY_WORDS.test(name)) return { category: 'pay', reason: `the name ${quote(name)} is payment vocabulary` };
+function byName(name: string, money: string, url?: string, radioChoice = false): Classification | null {
+  // Radio labels describe choices (for example, a course answer about pay-as-you-go). Selecting one is not a
+  // payment. Keep grants, destructive actions and submission checks, and never apply this to a form submitter.
+  if (!radioChoice && PAY_WORDS.test(name))
+    return { category: 'pay', reason: `the name ${quote(name)} is payment vocabulary` };
   // Grant before submit, so a consent form's submit button is a grant.
   if (GRANT_WORDS.test(name)) return { category: 'grant', reason: `the name ${quote(name)} grants access` };
   if (AFFIRMATIVE.test(name.trim()) && onConsentPage(url)) {
     return { category: 'grant', reason: `${quote(name)} on a consent page` };
   }
-  if (GENERIC_CONFIRM.test(name.trim()) && money) {
+  if (!radioChoice && GENERIC_CONFIRM.test(name.trim()) && money) {
     return { category: 'pay', reason: `${quote(name)} next to the amount ${quote(money, 40)}` };
   }
   if (DELETE_WORDS.test(name))
@@ -172,7 +175,15 @@ export function classify(input: ClassifyInput): Classification {
       reason: `Enter submits the form (${facts.form.method.toUpperCase()} ${quote(facts.form.action)})`,
     };
   }
-  const named = byName(name, facts.money, input.url);
+  const radioChoice =
+    input.role === 'radio' &&
+    !facts.submitter &&
+    !facts.isLink &&
+    !facts.textEntry &&
+    ((facts.tag === 'input' && facts.type === 'radio') ||
+      ['div', 'span', 'li'].includes(facts.tag) ||
+      (facts.tag === 'button' && facts.type === 'button'));
+  const named = byName(name, facts.money, input.url, radioChoice);
   if (named) return named;
   if (DELETE_CLASSES.test(facts.classes))
     return { category: 'delete', reason: `its class or test ID (${quote(facts.classes, 80)}) is destructive` };

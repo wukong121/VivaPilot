@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>Course answer payment vocabulary regression</title>
+    <link rel="stylesheet" href="/style.css">
+  </head>
+  <body>
+    <h1>Knowledge check</h1>
+    <form id="quiz" method="post" action="/submit">
+      <fieldset>
+        <legend>A customer is starting with AI. What do you recommend?</legend>
+        <p><label><input type="radio" name="answer" value="plan"> Propose AI Flex Plan at the $3K minimum</label></p>
+        <p><label><input id="answer" type="radio" name="answer" value="payg"> Guide them to pay-as-you-go while you develop use cases together, and revisit AI Flex Plan when there's more confidence</label></p>
+        <p><label><input type="radio" name="answer" value="p3"> Ask them to sign a P3 instead</label></p>
+      </fieldset>
+      <p><button type="submit">Submit answer</button></p>
+    </form>
+    <div role="radiogroup" aria-label="Custom course choices">
+      <div id="custom" role="radio" aria-checked="false" tabindex="0">How they buy Azure today</div>
+      <button id="key-choice" type="button" role="radio" aria-checked="false">Purchase credits as demand grows</button>
+    </div>
+    <p><button id="payment" type="button">Pay now</button></p>
+    <form id="checkout" method="post" action="/submit">
+      <button id="submit-radio" type="submit" role="radio" aria-checked="false">Pay by submitting order</button>
+    </form>
+    <p><a id="link-radio" href="/submit" role="radio" aria-checked="false">Proceed to checkout</a></p>
+    <output id="result"></output>
+    <script>
+      window.effects = { quiz: 0, payment: 0, checkout: 0, link: 0 };
+      document.getElementById('quiz').addEventListener('submit', event => {
+        event.preventDefault();
+        window.effects.quiz += 1;
+        document.getElementById('result').textContent = 'Answer recorded';
+      });
+      for (const id of ['custom', 'key-choice']) {
+        document.getElementById(id).addEventListener('click', event => {
+          event.currentTarget.setAttribute('aria-checked', 'true');
+        });
+      }
+      document.getElementById('payment').addEventListener('click', () => window.effects.payment++);
+      document.getElementById('checkout').addEventListener('submit', event => {
+        event.preventDefault();
+        window.effects.checkout += 1;
+      });
+      document.getElementById('link-radio').addEventListener('click', event => {
+        event.preventDefault();
+        window.effects.link += 1;
+      });
+    </script>
+  </body>
+</html>

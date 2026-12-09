@@ -32,6 +32,7 @@ export const INTERACTIVE_ROLES = new Set([
   'tab',
   'treeitem',
   'Iframe',
+  'IframePresentational',
   'DisclosureTriangle',
 ]);
 
@@ -128,6 +129,7 @@ const EDITABLE = new Set(['textbox', 'searchbox', 'combobox', 'spinbutton']);
 
 const DISPLAY_ROLES: Record<string, string> = {
   Iframe: 'iframe',
+  IframePresentational: 'iframe',
   DisclosureTriangle: 'summary',
   MenuListPopup: 'listbox',
   MenuListOption: 'option',
@@ -546,7 +548,8 @@ export function stitchFrames(capture: Capture): {
   const owners = new Map<string, ONode>();
   const indexOwners = (nodes: ONode[]) => {
     for (const n of nodes) {
-      if (n.rawRole === 'Iframe' && n.backendNodeId) owners.set(`${n.frameId}|${n.backendNodeId}`, n);
+      if ((n.rawRole === 'Iframe' || n.rawRole === 'IframePresentational') && n.backendNodeId)
+        owners.set(`${n.frameId}|${n.backendNodeId}`, n);
       indexOwners(n.children);
     }
   };

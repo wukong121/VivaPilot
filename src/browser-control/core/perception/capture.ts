@@ -6,8 +6,8 @@ import { LAYOUT_STYLES } from './layout';
 import type { RawSnapshot } from './layout';
 import { roleOf, valueOf } from './ax';
 
-/** Limits: 20 frames, depth 5, minimum 10×10 px, ad frames skipped; 10 s per capture command. */
-export const FRAME_LIMITS = { maxFrames: 20, maxDepth: 5, minSize: 10 };
+/** Limits: 20 frames, depth 8 (course shell → content → embedded player), minimum 10×10 px; 10 s per command. */
+export const FRAME_LIMITS = { maxFrames: 20, maxDepth: 8, minSize: 10 };
 export const CAPTURE_COMMAND_TIMEOUT_MS = 10_000;
 const MAX_FIELD_LOOKUPS = 300;
 

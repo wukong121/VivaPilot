@@ -1,12 +1,12 @@
 {
-  "name": "nanobrowser",
-  "version": "0.3.0",
+  "name": "vivapilot",
+  "version": "0.1.4",
   "private": true,
-  "description": "AI web automation Chrome extension",
+  "description": "Monthly learning course workspace built on Nanobrowser",
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
-    "url": "https://github.com/nanobrowser/nanobrowser.git"
+    "url": "https://github.com/wukong121/VivaPilot.git"
   },
   "type": "module",
   "scripts": {
@@ -14,7 +14,9 @@
     "dev": "wxt",
     "build": "wxt build",
     "zip": "wxt zip",
-    "test": "vitest run",
+    "test": "vitest run && node --test tests/learning/*.test.mjs tests/distribution/*.test.mjs",
+    "test:learning": "node --test tests/learning/*.test.mjs",
+    "test:distribution": "node --test tests/distribution/*.test.mjs",
     "type-check": "wxt prepare && tsc --noEmit",
     "lint": "eslint . --cache --cache-location node_modules/.cache/.eslintcache",
     "prettier": "prettier . --write --cache --cache-location node_modules/.cache/.prettiercache",

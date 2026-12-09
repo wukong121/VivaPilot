@@ -1,12 +1,12 @@
 {
   "extName": {
-    "message": "Nanobrowser"
+    "message": "VivaPilot"
   },
   "extDescription": {
-    "message": "在你的浏览器中工作的 AI 智能体，位于页面旁的侧边栏中"
+    "message": "Monthly learning course workspace, built on Nanobrowser"
   },
   "actionTitle": {
-    "message": "打开 Nanobrowser"
+    "message": "Open VivaPilot"
   },
   "commandOpenPanel": {
     "message": "打开 Nanobrowser 侧边栏"

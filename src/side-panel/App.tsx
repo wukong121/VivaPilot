@@ -34,6 +34,8 @@ import { useShortcuts } from '@src/ui/shortcuts';
 import { AutoNotice } from '@src/ui/auto-notice';
 import { HistoryIcon, LogoMark, NewChatIcon, SettingsIcon } from '@src/ui/icons';
 import { websiteUrl } from '@src/ui/links';
+import { ASSIGNED_PROMPT } from '@src/learning/domain';
+import { LearningPanel } from './LearningPanel';
 
 const NO_PROVIDERS: ProviderConfig[] = [];
 const NO_KEYS: Record<string, string> = {};
@@ -380,6 +382,17 @@ export function App() {
           <SettingsIcon />
         </IconButton>
       </header>
+      <LearningPanel
+        client={client}
+        options={{ mode, model, reasoning }}
+        active={active}
+        onReadAssigned={() => sendMessage(ASSIGNED_PROMPT)}
+        onOpen={course => {
+          if (!client || !course.conversationId) return;
+          if (course.tabs?.length && !course.tabs.includes(client.tabId)) showTab(course.tabs[0]);
+          else client.send({ type: 'open', conversationId: course.conversationId, tabId: client.tabId });
+        }}
+      />
       {confirmNewChat ? (
         <div className="flex items-center gap-2 border-b border-amber-200 bg-amber-50 px-3 py-1.5 text-xs text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-100">
           <span className="flex-1">{t('panel.newChatRunning')}</span>

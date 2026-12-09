@@ -52,6 +52,19 @@ async function send(spec: ModelSpec, reasoning: WireEffort | undefined, fetch: t
 }
 
 describe('the wire', () => {
+  it('keeps a gateway reasoning alias intact and actually sends its Low effort', async () => {
+    const { fetch, bodies } = recorder();
+    const modelName = 'example-gateway/gpt-5.2';
+    await send({ kind: 'openai', modelName, baseUrl: 'https://gateway.test/openai/v1', apiKey: 'k' }, 'low', fetch);
+    expect(bodies[0].model).toBe(modelName);
+    expect(bodies[0].reasoning).toMatchObject({ effort: 'low' });
+    expect(JSON.stringify(bodies[0])).not.toContain('forceReasoning');
+  });
+
+  it.each(['company/gpt-4o', 'company/custom-model'])('does not force reasoning for %s', modelName => {
+    expect(createModel({ kind: 'openai', modelName }).providerOptions?.openai).not.toHaveProperty('forceReasoning');
+  });
+
   it.each(['gpt-5.2-pro', 'gpt-5.4-pro', 'gpt-5.5-pro'])('%s maps Low to its supported Medium effort', async name => {
     const effort = wireEffort(resolveProfile({ kind: 'openai', modelName: name }), 'low');
     const { fetch, bodies } = recorder();

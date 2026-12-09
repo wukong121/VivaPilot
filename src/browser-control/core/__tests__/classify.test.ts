@@ -35,6 +35,58 @@ const enter = (facts: Partial<FormFacts>) =>
   }).category;
 
 describe('sensitivity classifier', () => {
+  describe('payment wording in radio choices', () => {
+    const answer =
+      "Guide them to pay-as-you-go while you develop use cases together, and revisit AI Flex Plan when there's more confidence";
+    const radio: FormFacts = { ...plain, tag: 'input', type: 'radio', form: form() };
+    const choose = (name: string, facts: FormFacts = radio) =>
+      classify({ mode: 'activate', name, role: 'radio', facts }).category;
+
+    it.each([
+      answer,
+      'How they buy Azure today',
+      'Purchase credits as demand grows',
+      '按实际消耗支付费用',
+      'Consume existing credits',
+    ])('selects the answer %s without treating it as payment', name => {
+      expect(choose(name)).toBeNull();
+    });
+
+    it('handles custom radio controls as choices too', () => {
+      expect(choose(answer, { ...plain, tag: 'div', type: '' })).toBeNull();
+      expect(choose(answer, { ...plain, tag: 'button', type: 'button' })).toBeNull();
+    });
+
+    it('does not turn a radio label next to an amount into a payment confirmation', () => {
+      expect(choose('Continue with pay-as-you-go at $3 per hour', { ...radio, money: '$3' })).toBeNull();
+      expect(choose('Confirm this answer', { ...radio, money: '$3' })).toBe('submit');
+    });
+
+    it('still protects payment buttons, links and submitters even with a radio role', () => {
+      expect(activate(answer)).toBe('pay');
+      expect(activate('Pay now')).toBe('pay');
+      expect(choose('Pay now', { ...plain, tag: 'a', type: '', isLink: true })).toBe('pay');
+      expect(choose('Pay now', { ...plain, type: 'submit', submitter: true, form: form() })).toBe('pay');
+      expect(choose('Pay now', { ...plain, tag: 'input', type: 'submit' })).toBe('pay');
+      expect(choose('Pay now', { ...plain, tag: 'textarea', type: 'textarea', textEntry: true })).toBe('pay');
+    });
+
+    it('keeps grants, destructive actions and submission rules on radio controls', () => {
+      expect(choose('Grant access to payment data')).toBe('grant');
+      expect(choose('Delete payment history')).toBe('delete');
+      expect(choose('Submit my answer')).toBe('submit');
+      expect(choose('Confirm', { ...radio, submitter: true, money: '$49' })).toBe('pay');
+      expect(
+        classify({
+          mode: 'enter',
+          name: answer,
+          role: 'radio',
+          facts: { ...radio, form: form({ defaultButton: { name: 'Pay now', disabled: false } }) },
+        }).category,
+      ).toBe('pay');
+    });
+  });
+
   it('classifies payment, deletion and submission vocabulary, pay first', () => {
     expect(activate('Pay now')).toBe('pay');
     expect(activate('Place order')).toBe('pay');

@@ -5,6 +5,7 @@ import { createAnthropic } from '@ai-sdk/anthropic';
 import { createGoogle } from '@ai-sdk/google';
 import { createOpenAI } from '@ai-sdk/openai';
 import type { LanguageModel } from 'ai';
+import { bareName, findRow } from './catalogue';
 
 export type ProviderKind =
   'anthropic' | 'openai' | 'gemini' | 'openai-compatible' | 'ollama' | 'lmstudio' | 'openrouter';
@@ -91,13 +92,20 @@ export function createModel(spec: ModelSpec, options: CreateModelOptions = {}): 
     }
     case 'openai': {
       // The Responses API: GPT-6 models refuse function tools with reasoning on chat completions. Nothing is stored
-      // at OpenAI; each turn sends the whole history, and tool calls go back without item ids. The SDK detects the
-      // reasoning models itself.
+      // at OpenAI; each turn sends the whole history, and tool calls go back without item ids.
       const openai = createOpenAI({ apiKey, ...(spec.baseUrl ? { baseURL: spec.baseUrl } : {}), fetch });
+      const bare = bareName(modelName);
+      const row = findRow('openai', bare);
+      // SDK detection does not strip gateway prefixes. Only known OpenAI reasoning aliases get the override;
+      // preserve the complete model name on the wire and leave unknown/custom models to their provider.
+      const reasoningAlias =
+        bare !== modelName && /^(gpt-|o\d)/.test(bare) && row && !row.family && row.reasoning !== 'none';
       return {
         spec,
         model: openai.responses(modelName),
-        providerOptions: { openai: { strictJsonSchema: false, store: false } },
+        providerOptions: {
+          openai: { strictJsonSchema: false, store: false, ...(reasoningAlias ? { forceReasoning: true } : {}) },
+        },
       };
     }
     default: {

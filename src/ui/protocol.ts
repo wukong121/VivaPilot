@@ -1,6 +1,7 @@
 // The panel protocol: one chrome.runtime Port per panel document, commands from the panel and events from the worker.
 // The panel never reads the stores itself; it draws what the worker sends.
 import type { ReasoningEffort } from '@src/llm/catalogue';
+import type { CourseView, LearningAction } from '@src/learning/domain';
 import type {
   Conversation,
   LivePair,
@@ -25,6 +26,7 @@ export type ContextRef =
   { kind: 'tab'; tabId: number } | { kind: 'selection'; text: string; url: string; title: string };
 
 export type PanelCommand =
+  | { type: 'learning'; requestId: string; action: LearningAction }
   /** The panel of `tabId` shows the conversation the tab belongs to, or an empty one. */
   | { type: 'subscribe'; tabId: number; conversationId?: string | null; sinceSeq?: number }
   | {
@@ -191,6 +193,7 @@ export type AgentEvent =
 
 export type PanelEventBody =
   | AgentEvent
+  | { type: 'learning-state'; requestId: string | null; courses?: CourseView[]; error?: string }
   /** `startedAt`: when the conversation's latest run began, for the activity block's elapsed time. */
   | { type: 'run_status'; status: RunStatus; reason?: string; startedAt?: string }
   /** The conversation's record changed: title, mode. */

@@ -31,7 +31,7 @@ chrome.runtime.onInstalled.addListener(details => {
     void recordInstall().catch(error => console.error('[analytics] install failed', error));
   if (details.reason !== 'install' || import.meta.env.WXT_AUTORUN_URL) return;
   void addFirstShortcuts().catch(error => console.error('[install] first shortcut failed', error));
-  void chrome.tabs.create({ url: chrome.runtime.getURL('/welcome.html') });
+  void chrome.tabs.create({ url: chrome.runtime.getURL('/options.html#learning') });
 });
 // Settings → Data → Delete everything goes through the RunManager, which stops running tasks first.
 chrome.runtime.onMessage.addListener((message: unknown, sender, reply) => {

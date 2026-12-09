@@ -1,3 +1,54 @@
+# VivaPilot
+
+帮助团队在 Viva Learning 中整理每月课程、阅读与操作课程页面的 Chrome／Edge 扩展，基于 Nanobrowser v0.3.0。使用你自己的模型服务和已登录浏览器；匿名统计默认关闭。公开发行包不含公司地址、模型预设或共享密钥。
+
+## 让 agent 帮你安装
+
+在 [Releases](https://github.com/wukong121/VivaPilot/releases) 下载 `vivapilot-<版本>.zip` 和 `SHA256SUMS`，把 ZIP 交给可操作本机文件的 agent：
+
+> 请读取这个 VivaPilot 压缩包里的 INSTALL.md 和 skills/vivapilot-install/SKILL.md，帮我安装到 Edge。校验并准备文件后，带我完成浏览器加载和模型配置。
+
+或者让 agent 阅读仓库中的 [INSTALL.md](INSTALL.md) 来安装。标准 skill 可通过已有的 [Vercel skills CLI](https://github.com/vercel-labs/skills) 获取：
+
+```sh
+npx skills add wukong121/VivaPilot --skill vivapilot-install
+```
+
+随后让 agent“使用 vivapilot-install 帮我安装 VivaPilot”。需要固定版本时，可使用 `wukong121/VivaPilot@v0.1.4` 作为 skill 来源。直接交 ZIP 的路径不需要 Node.js 或 npm。
+
+安装脚本兼容 Windows PowerShell 5.1／PowerShell 7，默认将文件放在 `%LOCALAPPDATA%\VivaPilot\extension`。同一路径重复运行可检查／更新并保留旧版目录。脚本只准备文件；agent 再协助完成浏览器开发者模式和 Load unpacked，并确认版本。公司浏览器策略禁用侧载时需要组织允许。
+
+这采用 [Agent Skills 标准](https://agentskills.io/specification) 的 `SKILL.md`＋脚本形式，并沿用 [Edge 官方侧载流程](https://learn.microsoft.com/microsoft-edge/extensions/getting-started/extension-sideloading)。没有专用 agent 运行时或常驻安装服务。
+
+## 使用
+
+1. 在设置 → 模型，填写自己的 provider、Base URL、完整模型名及 API key，运行 Test models。已有模型设置保留。
+2. 打开已登录的课程页面及 VivaPilot 侧栏，可以直接请求阅读、导航、操作可见播放器，也可以在课程面板按月维护待学习清单。
+3. 允许快进的播放器可使用现有进度控件；否则选择最高可用倍速并等待。本人声明、登录验证和明确要求独立作答的考核仍由本人完成。
+4. 结束后核验平台实际状态，再记录完成。agent 结束任务不等于课程平台已经完成或 Viva 已同步。
+
+更新、手动安装、脚本受限处理见 [INSTALL.md](INSTALL.md)；功能与限制见 [VIVAPILOT.md](VIVAPILOT.md)。保持电脑唤醒及浏览器运行，不提供睡眠期间执行或月度定时。
+
+## 开发
+
+Node.js 24.11+、package.json 固定版本的 pnpm：
+
+```sh
+corepack pnpm install --frozen-lockfile
+corepack pnpm test
+corepack pnpm type-check
+corepack pnpm lint
+corepack pnpm zip
+```
+
+ZIP 输出到 `dist-zip/`。WXT 在压缩前加入安装说明、skill 和逐文件 SHA-256 清单；无需另一个打包工具。安装脚本测试在 Windows 运行，纯打包测试可跨平台运行。真实模型探测默认跳过，需显式提供测试 endpoint、model 和 key。
+
+## 来源与许可证
+
+基于 [Nanobrowser](https://github.com/nanobrowser/nanobrowser) v0.3.0（`f1e912d7c9e859eec6638702be920c78a8eff0ea`），保留 [Apache-2.0 LICENSE](LICENSE) 和第三方声明。浏览器控制、模型连接、权限与大部分 UI 沿用上游。下方为上游介绍，其商店链接指向 Nanobrowser。
+
+---
+
 <h1 align="center">
     <img src="https://github.com/user-attachments/assets/294f9cdc-38ba-4cdc-beff-82fe78c9a023" width="100%" alt="Nanobrowser" /><br>
 </h1>

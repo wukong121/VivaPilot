@@ -27,7 +27,7 @@
     "noImplicitOverride": false,
     "noFallthroughCasesInSwitch": false,
     "verbatimModuleSyntax": false,
-    "allowImportingTsExtensions": false
+    "allowImportingTsExtensions": true
   },
   "include": [
     "src",

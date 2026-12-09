@@ -5,6 +5,7 @@ import react from '@vitejs/plugin-react-swc';
 import tailwindcss from 'tailwindcss';
 import autoprefixer from 'autoprefixer';
 import { permissionLists } from './src/ui/manifest-permissions';
+import { prepareDistribution } from './scripts/prepare-distribution.mjs';
 
 // The autorun build (fixtures/autorun.mjs) keeps the optional permissions required, unless it is asked to build with the
 // product's lists (WXT_PRODUCT_PERMISSIONS), to check the features without them.
@@ -40,7 +41,10 @@ export default defineConfig({
     exclude: ['**/*.map'],
   },
   hooks: {
-    'zip:extension:start': () => mkdir('dist-zip', { recursive: true }).then(() => {}),
+    'zip:extension:start': async wxt => {
+      await mkdir('dist-zip', { recursive: true });
+      await prepareDistribution(wxt.config.outDir, import.meta.dirname);
+    },
     'config:resolved': wxt => {
       // WXT 0.21.4 still installs Unimport's Vite plugin with imports: false; clear its presets.
       wxt.config.imports.presets = [];

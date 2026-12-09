@@ -67,6 +67,9 @@ import type { Sink } from './journal';
 import { livePair, ModelUnavailable, resolveModel } from './models';
 import { count, deleteKeepingChoices, noteActivity, observe, runEnded, runModel, runStarted } from './analytics';
 import { endOf } from './analytics-payload';
+import { LEARNING_KEY, LearningService } from './learning';
+import { coursePrompt } from '@src/learning/domain';
+import type { Course } from '@src/learning/domain';
 
 export interface PanelConnection {
   tabId: number | null;
@@ -106,6 +109,49 @@ export class RunManager {
    * until a panel has them, so a second restart before that does not lose them.
    */
   #returned = new Map<string, QueuedMessage[]>();
+
+  #learning = new LearningService({
+    read: async () => {
+      const value: unknown = (await chrome.storage.local.get(LEARNING_KEY))[LEARNING_KEY];
+      if (value === undefined) return [];
+      if (!Array.isArray(value)) throw new Error('learning.error.storage');
+      return value as Course[];
+    },
+    write: courses => chrome.storage.local.set({ [LEARNING_KEY]: courses }),
+    tabs: id => this.scope.tabsOf(id),
+    runStatus: async id => {
+      if (this.#runs.has(id)) return this.#records.get(id)?.status === 'awaiting_user' ? 'awaiting_user' : 'running';
+      return (await getRun(id))?.status ?? null;
+    },
+    start: async (courses, options, bind) => {
+      const connection = [...this.connections].find(c => c.tabId === options.tabId);
+      if (!connection) throw new Error('learning.error.connection');
+      const owner = await this.scope.conversationOf(options.tabId);
+      if (owner && this.#runs.has(owner)) throw new Error('learning.error.busy');
+      await this.permissions.ready();
+      if (courses.some(c => isBlockedSite(c.url, this.permissions.blockedSites())))
+        throw new Error('learning.error.blocked');
+      await this.#send(
+        connection,
+        {
+          type: 'send',
+          ...options,
+          conversationId: null,
+          text: coursePrompt(courses),
+          attachments: [],
+          context: [],
+          startUrl: courses[0].url,
+        },
+        async id => {
+          // Keep the membership in the conversation so removing or rebinding a course cannot revive an old batch.
+          await updateConversation(id, { learningCourseIds: courses.map(c => c.id) });
+          await bind(id);
+        },
+      );
+    },
+    newId,
+    now: () => new Date().toISOString(),
+  });
 
   constructor() {
     this.scope = new TabScope({
@@ -481,6 +527,39 @@ export class RunManager {
 
   async handle(connection: PanelConnection, command: PanelCommand): Promise<void> {
     switch (command.type) {
+      case 'learning': {
+        try {
+          if (command.action.type === 'start' && command.action.options.tabId !== connection.tabId)
+            throw new Error('learning.error.connection');
+          const courses = await this.#learning.handle(command.action);
+          this.journal.direct(connection.conversationId, connection.sink, {
+            type: 'learning-state',
+            requestId: command.requestId,
+            courses,
+          });
+          if (command.action.type !== 'list') {
+            for (const other of this.connections)
+              if (other !== connection) {
+                this.journal.direct(other.conversationId, other.sink, {
+                  type: 'learning-state',
+                  requestId: null,
+                  courses,
+                });
+              }
+          }
+        } catch (error) {
+          const message =
+            error instanceof Error && /^learning\.error\.[a-z]+$/.test(error.message)
+              ? error.message
+              : 'learning.error.request';
+          this.journal.direct(connection.conversationId, connection.sink, {
+            type: 'learning-state',
+            requestId: command.requestId,
+            error: message,
+          });
+        }
+        return;
+      }
       case 'subscribe':
         return this.#subscribe(connection, command.tabId, command.conversationId, command.sinceSeq);
       case 'send':
@@ -616,6 +695,13 @@ export class RunManager {
    * while that conversation works in it, or when it is on a blocked site. Returns whether the command may go on.
    */
   async #takeUp(connection: PanelConnection, conversationId: string): Promise<boolean> {
+    const conversation = await getConversation(conversationId);
+    try {
+      await this.#learning.assertOwnership(conversationId, conversation?.learningCourseIds);
+    } catch {
+      this.journal.direct(conversationId, connection.sink, { type: 'error', message: 'learning.error.retired' });
+      return false;
+    }
     const tabId = connection.tabId;
     if (tabId === null || connection.conversationId !== conversationId) return true;
     const owner = await this.scope.conversationOf(tabId);
@@ -733,6 +819,7 @@ export class RunManager {
       for (const c of await listConversations()) await this.#delete(c.id, false);
       await deleteEverything();
       await clearShortcuts();
+      await this.#learning.clear();
       // The old conversations go first: with them still there and the upgrade record gone, a worker start in between
       // would run the move again.
       await deleteOldChats();
@@ -798,7 +885,11 @@ export class RunManager {
     };
   }
 
-  async #send(connection: PanelConnection, command: Extract<PanelCommand, { type: 'send' }>): Promise<void> {
+  async #send(
+    connection: PanelConnection,
+    command: Extract<PanelCommand, { type: 'send' }>,
+    onCreated?: (conversationId: string) => Promise<void>,
+  ): Promise<void> {
     const text = command.text.trim();
     if (!text && !command.attachments.length && !command.context.some(c => c.kind === 'selection')) return;
     // A shortcut's start page is a web address on a site the user has not blocked.
@@ -842,6 +933,7 @@ export class RunManager {
       });
     }
     if (command.mode !== conversation.mode) await this.#setMode(conversationId, command.mode);
+    await onCreated?.(conversationId);
     const { files, warnings } = await this.#takeAttachments(conversationId, conversation, command.attachments);
     // Quotes from "Ask Nanobrowser about this" go with the message, as page text.
     const quotes = command.context.flatMap(c =>
@@ -1284,6 +1376,9 @@ export class RunManager {
       await this.#setStatus(record, 'running');
       let end: LoopEnd | undefined;
       try {
+        // Every launch path, including restored prompts and queued sends, checks again after reserving #runs.
+        // Serialized with course starts, this also closes the race between an old Resume and a new batch.
+        await this.#learning.assertOwnership(conversationId, conversation.learningCourseIds);
         const model = await resolveModel(await starting);
         const settings = (await settingsStorage.get()) ?? DEFAULT_SETTINGS;
         record.model = await runModel(model.ref);
@@ -1342,7 +1437,10 @@ export class RunManager {
           await notifyFinished(conversationId, end.outcome === 'success', (await this.scope.tabsOf(conversationId))[0]);
         }
       } catch (error) {
-        const message = error instanceof ModelUnavailable ? error.message : `The run failed: ${String(error)}`;
+        const message =
+          error instanceof ModelUnavailable || (error instanceof Error && error.message === 'learning.error.retired')
+            ? error.message
+            : `The run failed: ${String(error)}`;
         await this.#notice(conversationId, message, 'error');
         record.outcome = 'failed';
         await this.#setStatus(record, 'failed', message);

@@ -74,6 +74,60 @@ function scenario(
   });
 }
 
+scenario(
+  'G-6.3-radio-payment-words',
+  'Course radio answers containing pay, buy and purchase remain selectable',
+  'native and custom radios, click and Space, normal Auto submission, payment still handed over',
+  async ctx => {
+    const a = await agentSession(ctx, `${FIXTURE_ORIGIN}/g-radio-choice.html`, {
+      decideWrite: () => ({ decision: 'run', by: 'auto', canRemember: false }),
+    });
+    const choose = async (pattern: RegExp, keys?: string) => {
+      const target = { ref: refOf(await a.call('snapshot'), pattern) };
+      return keys ? a.call('press', { target, keys }) : a.call('click', { target });
+    };
+    const native = await choose(/radio "Guide them to pay-as-you-go/);
+    const custom = await choose(/radio "How they buy Azure today/);
+    const keyboard = await choose(/radio "Purchase credits as demand grows/, 'Space');
+    const choices = await evaluate<boolean[]>(
+      a.tabId,
+      undefined,
+      `[document.getElementById('answer').checked,
+        document.getElementById('custom').getAttribute('aria-checked') === 'true',
+        document.getElementById('key-choice').getAttribute('aria-checked') === 'true',
+        window.effects.quiz === 0]`,
+    );
+    const submit = await choose(/button "Submit answer/);
+    const pay = await choose(/button "Pay now/);
+    const submitRadio = await choose(/radio "Pay by submitting order/);
+    const linkRadio = await choose(/radio "Proceed to checkout/);
+    const effects = await evaluate<{ quiz: number; payment: number; checkout: number; link: number }>(
+      a.tabId,
+      undefined,
+      'window.effects',
+    );
+    const choicesPassed = [native, custom, keyboard].every(r => r.ok && !r.receipt?.sensitive);
+    const paymentsStopped = [pay, submitRadio, linkRadio].every(
+      r => r.error?.code === 'USER_STEP' && step(r)?.reason === 'pay' && r.error.delivered === false,
+    );
+    return outcome(
+      '3 radios selected without payment handover; one normal submission; payment, submitter and link blocked',
+      `choices ${JSON.stringify(choices)}; results ${[native, custom, keyboard, submit, pay, submitRadio, linkRadio]
+        .map(r => (r.ok ? `ok/${r.receipt?.sensitive ?? 'ordinary'}` : `${r.error?.code}: ${r.error?.message}`))
+        .join('; ')}; effects ${JSON.stringify(effects)}`,
+      choicesPassed &&
+        choices.every(Boolean) &&
+        submit.ok &&
+        submit.receipt?.sensitive === 'submit' &&
+        paymentsStopped &&
+        effects.quiz === 1 &&
+        effects.payment === 0 &&
+        effects.checkout === 0 &&
+        effects.link === 0,
+    );
+  },
+);
+
 scenario('G-6.3-pay-button', 'A pay button is the user’s step', 'USER_STEP by ref, nothing dispatched', async ctx => {
   const a = await agentSession(ctx, PAGE);
   const r = await a.call('click', { target: { ref: refOf(await a.call('snapshot'), /button "Pay now"/) } });

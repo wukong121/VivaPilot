@@ -1,0 +1,46 @@
+VivaPilot 0.1.4
+
+This modified distribution is based on Nanobrowser v0.3.0:
+https://github.com/nanobrowser/nanobrowser
+Upstream commit: f1e912d7c9e859eec6638702be920c78a8eff0ea
+
+Nanobrowser is licensed under the Apache License, Version 2.0.
+The full license is included in LICENSE. Existing upstream branding and
+third-party acknowledgements remain available in Settings > About.
+
+Changes made for VivaPilot on 2026-12-01: monthly course workspace,
+course batch ownership and completion verification records,
+OpenAI-compatible Responses gateway reasoning alias handling,
+Chinese translations, and disabled-by-default anonymous analytics.
+
+Changes made on 2026-12-07: payment vocabulary in native and custom radio
+choices no longer triggers a payment handover solely from the option label.
+Payment buttons, links, form submitters and access grants remain protected.
+
+Changes made on 2026-12-09: shared course assistance guidance for direct
+chat and course batches. Ordinary course navigation can continue; personal
+attestations and explicitly independent assessments use user takeover.
+Existing permissions and completion requirements remain in effect.
+
+Additional changes on 2026-12-09 (0.1.3): preserve controls in presentational
+iframes, increase the bounded frame depth from five to eight, explain
+screenshot privacy masks, and guide playback, allowed seeking, the highest
+offered playback speed and waiting. Hidden content remains masked. Local
+media and synthetic model tests do not establish real-course success.
+
+Installation: unpack this ZIP into a permanent folder. In Chrome or Edge
+extensions, enable Developer mode and Load unpacked from this folder.
+Alternatively, ask your agent to read INSTALL.md and use the bundled
+vivapilot-install skill. Its PowerShell helper validates and prepares a
+stable directory; browser loading still needs UI verification. Configure
+your own provider, endpoint, model and key in Models, then run Test models.
+No organization endpoints, personal model presets or credentials are included.
+
+Changes made on 2026-12-09 (0.1.4): agent-assisted distribution, package
+hash inventory, Windows preparation/update helper, portable Agent Skill,
+and removal of the internal model preset. Existing browser settings are kept.
+
+This is an evaluation release. Native ARM64 Chrome/Edge and real company
+courses remain to be validated. It has no monthly scheduler or execution
+while the computer sleeps or the browser is closed. Agent Done is not
+proof of platform completion; verify the course and Viva status yourself.

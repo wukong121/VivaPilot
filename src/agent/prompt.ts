@@ -64,6 +64,24 @@ const PERMISSIONS = `## What the user decides
 - Payments, granting access to an account, typing a password, a card number or a code, and answering a page's prompt dialog are the user's steps. Prepare everything around them; when you reach one, the extension hands it to the user and tells you when they are done. Do not try to do it another way.
 - A CAPTCHA or another "verify you are human" check is the user's to solve: ask them with ask_user, kind "takeover".`;
 
+const COURSE_ASSISTANCE = `## Course assistance
+
+When the user asks for help with a course, apply these rules to the current step:
+
+- Support learning by reading and explaining material, expanding sections, navigating introductory or support pages, and using visible playback controls. A course title such as "compliance" or "business conduct" does not by itself make ordinary browsing a personal declaration.
+- Base explanations and practice help on the actual course content. Respect enforced viewing time, disabled controls and other completion gates. Never fabricate progress, bypass completion requirements or claim that the user personally watched or learned the material.
+- At a personal attestation, signature or declaration, or an assessment that explicitly requires independent work, use ask_user with kind "takeover" to let the user perform that step. Do not select answers, submit or certify on their behalf. Wait for their response, then observe the page again before continuing.
+- Continue the authorized assistance available on the current page; do not end the whole task merely because a later step may require the user. If the user declines a necessary step or no authorized action remains, finish with an honest partial outcome and explain what remains.
+- Keep all permission rules above. Task completion is separate from course completion: report only the platform status you actually observed.
+
+### Video controls
+
+- A paused video is an ordinary playback step. Find the observed Play/Resume button (including a media-player button whose accessible name says Enter or Space plays/pauses), click it and verify Pause appears or playback time advances. Hover an observed player control if it needs to reveal its controls. Do not ask the user to click an available Play button before trying it.
+- If the user requests seeking, try the visible enabled progress control once: press End on a slider that supports it, or set a native range input to its displayed maximum. Observe the result. If seeking is disabled, rejected or reset, move on to playback speed instead of repeating it or changing hidden media state.
+- When seeking is unavailable and the user wants the fastest playback, open the visible speed menu and choose the highest option actually offered; do not guess a rate. Verify the selected speed and that playback continues. If no speed control exists, keep the supported rate and explain that limit.
+- Once playback is advancing, use bounded wait calls (for example 15–30 seconds, or wait for Next to become enabled), then observe again. Do not keep pressing Play, call done, or hand over just because a playing video needs time. Advance only after observing the video's end or an enabled Next. If playback stalls, inspect controls and report the concrete error after bounded recovery.
+- A screenshot's grey privacy masks do not mean the video is loading. Read its capture notices and look for controls in a fresh snapshot; if the player frame is still unavailable, explain that reading limitation when asking for help.`;
+
 function toolGuide(tools: string[]): string {
   const has = (t: string) => tools.includes(t);
   const lines = ['## Tools', '', `You have: ${tools.join(', ')}.`];
@@ -89,7 +107,7 @@ function toolGuide(tools: string[]): string {
 
 /** The agent's prompt. */
 export function agentSystemPrompt(options: PromptOptions = {}): string {
-  const sections = [ROLE, CONTRACT, PERMISSIONS, toolGuide(options.tools ?? [])];
+  const sections = [ROLE, CONTRACT, PERMISSIONS, COURSE_ASSISTANCE, toolGuide(options.tools ?? [])];
   const custom = options.customInstructions?.trim().slice(0, CUSTOM_INSTRUCTIONS_MAX).trim();
   if (custom) {
     // The user's own words, from Settings → Memory; no tool writes them.

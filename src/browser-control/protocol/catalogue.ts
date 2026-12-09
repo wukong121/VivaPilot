@@ -83,7 +83,7 @@ export const TOOL_SPECS: ToolSpec[] = [
   {
     name: 'set',
     description:
-      'Give a control a value: text for fields, true or false for checkboxes, radios and switches, an option for selects. The value is read back.',
+      'Give a control a value: text for fields, true or false for checkboxes, radios and switches, an option for selects, a numeric string for native range inputs. The value is read back. For custom sliders use their supported keys with press.',
     args: SetArgsSchema,
     readOnly: false,
     capability: 'core',

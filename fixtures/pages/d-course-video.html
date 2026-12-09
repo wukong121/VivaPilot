@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <title>Nested course video</title>
+  <style>
+    body { font: 16px sans-serif; margin: 8px; }
+    iframe { width: 96%; height: 390px; border: 1px solid #888; }
+    video { display: block; width: 300px; height: 160px; background: #164e63; }
+    button, select, input { margin: 8px; }
+  </style>
+  <body>
+    <script>
+      const params = new URLSearchParams(location.search);
+      const depth = Number(params.get('depth') || 0);
+      const ready = () => { window.courseReady = true; if (parent !== window) parent.postMessage('course-fixture-ready', '*'); };
+      if (depth > 0) {
+        const frame = document.createElement('iframe');
+        const inner = new URL(location.href);
+        if (params.get('sameSite') !== '1') inner.hostname = location.hostname === 'localhost' ? '127.0.0.1' : 'localhost';
+        inner.searchParams.set('depth', String(depth - 1));
+        frame.src = inner.href;
+        frame.title = 'Course video frame';
+        if (params.get('presentation') === '1') {
+          frame.setAttribute('role', 'presentation');
+          frame.setAttribute('tabindex', '-1');
+          frame.removeAttribute('title');
+        }
+        if (params.get('hidden') === '1') frame.setAttribute('aria-hidden', 'true');
+        addEventListener('message', event => { if (event.source === frame.contentWindow && event.data === 'course-fixture-ready') ready(); });
+        document.body.append(frame);
+      } else {
+        document.body.innerHTML = `
+          <h1>Course video player</h1>
+          <video aria-label="Course video" preload="auto"></video>
+          <button type="button" id="play">Play video</button>
+          <label>Video progress <input id="seek" type="range" min="0" max="8" step="0.1" value="0"></label>
+          <label>Playback speed <select id="speed"><option>1</option><option>1.5</option><option>2</option><option>4</option></select></label>
+          <p id="state">Paused</p><p id="time">Time 0.0</p><p id="rate">Playback rate 1</p>
+          <button type="button" id="next" disabled>Next lesson</button>`;
+        const video = document.querySelector('video');
+        const play = document.getElementById('play');
+        const seek = document.getElementById('seek');
+        const speed = document.getElementById('speed');
+        const state = document.getElementById('state');
+        const time = document.getElementById('time');
+        const next = document.getElementById('next');
+        seek.disabled = params.get('seek') === '0';
+        // A locally generated eight-second silent WAV exercises real media time and rate
+        // without external media, credentials, codecs or a fake completion timer.
+        const samples = 8000 * 8;
+        const bytes = new ArrayBuffer(44 + samples * 2);
+        const view = new DataView(bytes);
+        const ascii = (at, text) => [...text].forEach((c, i) => view.setUint8(at + i, c.charCodeAt(0)));
+        ascii(0, 'RIFF'); view.setUint32(4, bytes.byteLength - 8, true); ascii(8, 'WAVE');
+        ascii(12, 'fmt '); view.setUint32(16, 16, true); view.setUint16(20, 1, true);
+        view.setUint16(22, 1, true); view.setUint32(24, 8000, true); view.setUint32(28, 16000, true);
+        view.setUint16(32, 2, true); view.setUint16(34, 16, true); ascii(36, 'data');
+        view.setUint32(40, samples * 2, true);
+        video.addEventListener('loadedmetadata', ready, { once: true });
+        video.src = URL.createObjectURL(new Blob([bytes], { type: 'audio/wav' }));
+        play.addEventListener('click', () => video.paused ? video.play() : video.pause());
+        video.addEventListener('play', () => { play.textContent = 'Pause video'; state.textContent = 'Playing'; });
+        video.addEventListener('pause', () => { play.textContent = 'Play video'; state.textContent = 'Paused'; });
+        video.addEventListener('timeupdate', () => { seek.value = String(video.currentTime); time.textContent = 'Time ' + video.currentTime.toFixed(1); });
+        seek.addEventListener('input', () => { if (!seek.disabled) video.currentTime = Number(seek.value); });
+        speed.addEventListener('change', () => { video.playbackRate = Number(speed.value); });
+        video.addEventListener('ratechange', () => { document.getElementById('rate').textContent = 'Playback rate ' + video.playbackRate; });
+        video.addEventListener('ended', () => { state.textContent = 'Video ended'; next.disabled = false; });
+        next.addEventListener('click', () => { document.body.append('Lesson advanced'); });
+      }
+    </script>
+  </body>
+</html>

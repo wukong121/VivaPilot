@@ -256,8 +256,8 @@ export async function screenshot(ctx: ToolContext, args: ScreenshotArgs): Promis
   }
   const scale = shot.width / Math.max(1, cssWidth);
   let base64 = shot.base64;
+  const hidden = [...hiddenNodes(observation.tree), ...observation.unplaced];
   try {
-    const hidden = [...hiddenNodes(observation.tree), ...observation.unplaced];
     base64 = await blankBoxes(base64, await boxesOf(ctx, hidden, frames, origin, true), scale);
   } catch (error) {
     // The next screenshot captures afresh rather than reuse an observation the page has moved on from.
@@ -286,6 +286,14 @@ export async function screenshot(ctx: ToolContext, args: ScreenshotArgs): Promis
     data: { mimeType: 'image/png', base64, width: shot.width, height: shot.height, scale, origin },
     lines: [
       `screenshot · tab ${tab.tabId} · ${shot.width}×${shot.height} px · scale ${scale.toFixed(2)}${args.labels ? ` · ${labelled} labels` : ''}`,
+    ],
+    notices: [
+      ...observation.notices,
+      ...(hidden.length
+        ? [
+            'Grey rectangles are privacy masks over sensitive fields or unreadable frame content, not evidence that a video is still loading. Use the capture notices and snapshot to identify available controls.',
+          ]
+        : []),
     ],
   };
 }

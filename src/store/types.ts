@@ -160,6 +160,8 @@ export type RunStatus = 'idle' | 'running' | 'awaiting_user' | 'interrupted' | '
 
 export interface Conversation {
   id: string;
+  /** Original VivaPilot batch membership. Superseded batches remain readable but cannot be replayed. */
+  learningCourseIds?: string[];
   title: string;
   /** The user renamed it; the title no longer follows the first message. */
   titleByUser?: boolean;

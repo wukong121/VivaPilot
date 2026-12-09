@@ -14,8 +14,10 @@ import { DataSection } from './DataSection';
 import { AboutSection } from './AboutSection';
 import { Logo } from '@src/ui/icons';
 import { websiteUrl } from '@src/ui/links';
+import { LearningSection } from './LearningSection';
 
 const SECTIONS: Array<{ id: string; label: MessageKey; render: () => JSX.Element }> = [
+  { id: 'learning', label: 'learning.title', render: () => <LearningSection /> },
   { id: 'general', label: 'settings.nav.general', render: () => <GeneralSection /> },
   { id: 'providers', label: 'settings.nav.providers', render: () => <ProvidersSection /> },
   { id: 'permissions', label: 'settings.nav.permissions', render: () => <PermissionsSection /> },
