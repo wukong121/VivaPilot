@@ -41,8 +41,8 @@
 
 - [x] Full tests/types/lint/format; skill validation and isolated final review.
 - [x] Build/inspect public ZIP, test installer with it in a temporary root and compare permissions.
-- [ ] Scan intended Git tree/history and assets for sensitive configuration; commit complete fork plus new work.
-- [ ] Push to wukong121/VivaPilot, publish v0.1.4 release ZIP/SHA256SUMS, verify remote commit and assets.
+- [x] Scan intended Git tree/history and assets for sensitive configuration; commit complete fork plus new work.
+- [x] Push to wukong121/VivaPilot, publish v0.1.4 release ZIP/SHA256SUMS, verify remote commit and assets.
 
 ## Progress / decisions
 
@@ -58,3 +58,4 @@
 - Release verification: production ZIP contains 39 files and passes every payload size/hash check. The bundled helper returned validated/prepared/unchanged in both PowerShell runtimes. Browser permission warnings and learning-workspace checks pass. The latter needed an active fixture tab because headless Chrome left the inactive page unloaded; the test now asserts an initially loaded page and exact URL preservation.
 - Public-content scan: 514 intended source files and 4,638 reachable upstream Git objects passed the private-identifier and exact credential-value check. The ZIP also passed. Use the owner's GitHub noreply identity for this public commit without changing global Git configuration.
 - Remaining checks: browser registration, model configuration and course login on each coworker's profile are explicit installation acceptance stages. Native ARM64 browser interaction has not been automated; the helper was tested on an ARM64 Windows host. Full verification details are in `docs/release-0.1.4-verification.md`.
+- Task 3: complete. Published source commit `17f542e6476cdd5fac4ce6849f1e740ea4509689` to the public repository's `main`, and published tag/release `v0.1.4` at that commit. GitHub Actions run `48302213866` completed successfully for both Linux checks and the Windows installer. Downloaded the two published release assets and verified that the ZIP hash matches the built package and SHA256SUMS. The standard skills CLI discovered exactly one skill, `vivapilot-install`, from the public repository.

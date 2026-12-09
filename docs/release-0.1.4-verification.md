@@ -27,6 +27,12 @@ The release ZIP is `vivapilot-0.1.4.zip` (1,147,684 bytes). Its SHA-256 is:
 
 The release also includes `SHA256SUMS`. Hashes detect corruption; they do not establish publisher authenticity.
 
+## Publication
+
+The public [v0.1.4 release](https://github.com/wukong121/VivaPilot/releases/tag/v0.1.4) points to source commit `17f542e6476cdd5fac4ce6849f1e740ea4509689`. The [release commit's GitHub Actions run](https://github.com/wukong121/VivaPilot/actions/runs/48302213866) passed both the Linux checks and Windows installer job. The published ZIP and SHA256SUMS were downloaded again, and their hash matched the locally verified package. Only these two assets were uploaded; earlier internal ZIPs were excluded.
+
+The standard skills CLI successfully discovered `vivapilot-install` in the public repository using its `--list` mode. This checked discovery without installing the skill into a user's agent profile.
+
 ## Review fixes
 
 An independent reviewer identified that Windows PowerShell 5.1 can decompress more bytes than an entry declares in ZIP metadata. A regression with a forged inventory length first reproduced the failure. The installer now bounds actual bytes while reading text, hashing and extracting, and checks exact lengths. Both PowerShell runtimes reject the regression before creating the destination.
